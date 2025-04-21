@@ -1,8 +1,17 @@
 from django.urls import path
-from .views import BookListView, PageDetailView, WordClickView
+from .views import (
+    BookListAPIView, PageDetailView, WordClickView,
+    BookDetailAPIView, BookPagesAPIView, BookTranslateAPIView,
+    UserStatusView
+)
 
 urlpatterns = [
-    path('books/', BookListView.as_view(), name='book_list'),
+    path('books/', BookListAPIView.as_view(), name='book_list_api'),
+    path('books/<int:pk>/', BookDetailAPIView.as_view(), name='book_detail_api'),
+    path('books/<int:pk>/pages/', BookPagesAPIView.as_view(), name='book_pages_api'),
+    path('books/<int:pk>/translate/',
+         BookTranslateAPIView.as_view(), name='book_translate_api'),
     path('page/<int:pk>/', PageDetailView.as_view(), name='page_detail'),
-    path('word_click/', WordClickView.as_view(), name='word_click'),
+    path('api/word_click/', WordClickView.as_view(), name='word-click'),
+    path('user/status/', UserStatusView.as_view(), name='user_status'),
 ]

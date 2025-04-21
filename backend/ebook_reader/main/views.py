@@ -1,19 +1,95 @@
 from django.views.generic import ListView, DetailView, View
 from django.shortcuts import get_object_or_404
 from django.http import JsonResponse
-from .models import Book, Page, WordData
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
+from rest_framework import generics, permissions
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from .models import Book, Page, WordData, User
+from .serializers import BookSerializer, PageSerializer, UserSerializer
+import json
+from django.db.models import Q
 
-# 1. List view for all books
+# 1. API List view for all books using Django REST Framework
+
+
+class BookListAPIView(generics.ListAPIView):
+    queryset = Book.objects.all()
+    serializer_class = BookSerializer
+    permission_classes = []  # Allow unauthenticated access
+
+    def get_queryset(self):
+        queryset = Book.objects.all()
+        search_query = self.request.query_params.get('q', None)
+        if search_query:
+            queryset = queryset.filter(
+                Q(title__icontains=search_query) |
+                Q(description__icontains=search_query)
+            )
+        return queryset
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context['request'] = self.request
+        return context
+
+# 2. API Detail view for a single book
+
+
+class BookDetailAPIView(generics.RetrieveAPIView):
+    queryset = Book.objects.all()
+    serializer_class = BookSerializer
+    permission_classes = []  # Allow unauthenticated access
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context['request'] = self.request
+        return context
+
+# 3. API view for book pages
+
+
+class BookPagesAPIView(generics.ListAPIView):
+    serializer_class = PageSerializer
+    permission_classes = []  # Allow unauthenticated access
+
+    def get_queryset(self):
+        book_id = self.kwargs['pk']
+        return Page.objects.filter(book_id=book_id).order_by('number')
+
+# 4. API view for word translation
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class BookTranslateAPIView(View):
+    def post(self, request, pk):
+        try:
+            data = json.loads(request.body)
+            word = data.get('word')
+            if not word:
+                return JsonResponse({'error': 'Word is required'}, status=400)
+
+            # For demonstration, we'll just reverse the word as a "translation"
+            translation = word[::-1]
+
+            return JsonResponse({
+                'word': word,
+                'translation': translation
+            })
+        except json.JSONDecodeError:
+            return JsonResponse({'error': 'Invalid JSON'}, status=400)
+        except Exception as e:
+            return JsonResponse({'error': str(e)}, status=500)
+
+# 5. List view for all books using Django's ListView
 
 
 class BookListView(ListView):
     model = Book
-    # Create this template to list all books.
-    template_name = "book_list.html"
+    template_name = "book_list.html"  # Create this template to list all books.
 
-# 2. Detail view for a Page
+# 6. Detail view for a Page
 
 
 class PageDetailView(DetailView):
@@ -34,37 +110,62 @@ class PageDetailView(DetailView):
         context['worddata_dict'] = worddata_dict
         return context
 
-# 3. AJAX view to update word click data and provide (simulated) translation:
+# 7. AJAX view to update word click data
 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class WordClickView(View):
     def post(self, request, *args, **kwargs):
-        # Expecting POST data with 'page_id' and 'word'
-        page_id = request.POST.get('page_id')
-        word = request.POST.get('word')
-        if not page_id or not word:
-            return JsonResponse({'error': 'Missing page_id or word.'}, status=400)
+        try:
+            # Parse JSON data
+            data = json.loads(request.body)
+            page_id = data.get('page_id')
+            word = data.get('word')
 
-        # Get the page or return 404 if not found
-        page = get_object_or_404(Page, id=page_id)
+            if not page_id or not word:
+                return JsonResponse({'error': 'Missing page_id or word.'}, status=400)
 
-        # Retrieve or create the WordData object for this word on the page.
-        word_data, created = WordData.objects.get_or_create(
-            page=page, word=word)
-        # Increment click count
-        word_data.click_count += 1
+            # Get the page or return 404 if not found
+            page = get_object_or_404(Page, id=page_id)
 
-        # If a translation is not yet set, translate on the fly.
-        # (For demonstration purposes, we're just reversing the word as our "translation.")
-        if not word_data.translation:
-            word_data.translation = word[::-1]
+            # Retrieve or create the WordData object for this word on the page.
+            word_data, created = WordData.objects.get_or_create(
+                page=page, word=word)
+            # Increment click count
+            word_data.click_count += 1
 
-        word_data.save()
+            # If a translation is not yet set, translate on the fly.
+            # (For demonstration purposes, we're just reversing the word as our "translation.")
+            if not word_data.translation:
+                word_data.translation = word[::-1]
 
-        # Return the updated data as JSON
-        return JsonResponse({
-            'word': word,
-            'click_count': word_data.click_count,
-            'translation': word_data.translation,
-        })
+            word_data.save()
+
+            # Return the updated data as JSON
+            return JsonResponse({
+                'word': word,
+                'click_count': word_data.click_count,
+                'translation': word_data.translation,
+            })
+        except json.JSONDecodeError:
+            return JsonResponse({'error': 'Invalid JSON data.'}, status=400)
+        except Exception as e:
+            return JsonResponse({'error': str(e)}, status=500)
+
+
+class UserStatusView(APIView):
+    permission_classes = []  # Allow unauthenticated access
+
+    def get(self, request):
+        if request.user.is_authenticated:
+            serializer = UserSerializer(request.user)
+            return Response({
+                'isAuthenticated': True,
+                'user': serializer.data
+            })
+        else:
+            # For unauthenticated users, return a default response
+            return Response({
+                'isAuthenticated': False,
+                'user': None
+            })

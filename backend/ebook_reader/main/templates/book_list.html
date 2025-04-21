@@ -3,22 +3,64 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Books</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Book Gallery - Ebook Reader</title>
+    <link rel="stylesheet" href="{% static 'book_list.css' %}" />
   </head>
   <body>
-    <h1>Book List</h1>
-    <ul>
+    <header>
+      <h1>Book Gallery</h1>
+      <p class="subtitle">Browse and read your favorite books</p>
+    </header>
+
+    <main class="gallery">
       {% for book in object_list %}
-      <li>
-        {{ book.title }} -
-        <!-- link to the first page of the book, for example -->
-        <a href="{% url 'page_detail' book.pages.first.id %}"
-          >View First Page</a
-        >
-      </li>
+      <div class="gallery-item">
+        {% if book.cover_image %}
+        <img
+          src="{{ book.cover_image.url }}"
+          alt="{{ book.title }} cover"
+          loading="lazy"
+        />
+        {% else %}
+        <div class="placeholder-cover">
+          <span>{{ book.title|first }}</span>
+        </div>
+        {% endif %}
+        <div class="book-info">
+          <h2>{{ book.title }}</h2>
+          {% if book.description %}
+          <p class="description">{{ book.description|truncatewords:30 }}</p>
+          {% endif %}
+          <div class="progress-container">
+            <div
+              class="progress-bar {% cycle 'progress-green' 'progress-blue' 'progress-orange' 'progress-red' %}"
+              style="width: {% if book.progress %}{{ book.progress }}{% else %}0{% endif %}%"
+            ></div>
+          </div>
+          <div class="book-actions">
+            {% if book.pages.first %}
+            <a
+              href="{% url 'page_detail' book.pages.first.id %}"
+              class="read-button"
+              >Start Reading</a
+            >
+            {% else %}
+            <span class="no-pages">No pages available</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
       {% empty %}
-      <li>No books available.</li>
+      <div class="empty-state">
+        <p>No books available in the library yet.</p>
+        <p>Check back later for new additions!</p>
+      </div>
       {% endfor %}
-    </ul>
+    </main>
+
+    <footer>
+      <p>&copy; {% now "Y" %} Ebook Reader. All rights reserved.</p>
+    </footer>
   </body>
 </html>
