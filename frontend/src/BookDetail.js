@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import './BookDetail.css';
 
 function BookDetail() {
@@ -9,7 +9,9 @@ function BookDetail() {
   const [pageContent, setPageContent] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const [isBookPanelOpen, setIsBookPanelOpen] = useState(false);
+  const [isWordPanelOpen, setIsWordPanelOpen] = useState(false);
+  const [selectedWord, setSelectedWord] = useState('');
   const [clickCounts, setClickCounts] = useState({});
   const [translations, setTranslations] = useState({});
   const [activeTooltip, setActiveTooltip] = useState(null);
@@ -17,6 +19,31 @@ function BookDetail() {
   const [processedWords, setProcessedWords] = useState(new Set());
   const tooltipRef = useRef(null);
   const pageContentRef = useRef(null);
+
+  const togglePanel = () => {
+    setIsBookPanelOpen(!isBookPanelOpen);
+    // Close word panel when toggling book panel
+    setIsWordPanelOpen(false);
+  };
+
+  const openBookPanel = () => {
+    setIsBookPanelOpen(true);
+    setIsWordPanelOpen(false);
+  };
+
+  const closeBookPanel = () => {
+    setIsBookPanelOpen(false);
+  };
+
+  const openWordPanel = (word) => {
+    setSelectedWord(word);
+    setIsWordPanelOpen(true);
+    setIsBookPanelOpen(false);
+  };
+
+  const closeWordPanel = () => {
+    setIsWordPanelOpen(false);
+  };
 
   useEffect(() => {
     fetchBookData();
@@ -27,6 +54,7 @@ function BookDetail() {
       fetchPageContent();
     }
   }, [book, currentPage]);
+
 
   // Close tooltip when clicking outside
   useEffect(() => {
@@ -167,8 +195,10 @@ function BookDetail() {
     }
   };
 
-  const togglePanel = () => {
-    setIsPanelOpen(!isPanelOpen);
+  const handleWordDoubleClick = (word) => {
+    setSelectedWord(word);
+    setIsWordPanelOpen(true);
+    setIsBookPanelOpen(false); // Ensure book panel is closed
   };
 
   // Calculate tooltip position
@@ -216,7 +246,7 @@ function BookDetail() {
     <div className="book-detail">
       <div className="book-header">
         <h1>{book.title}</h1>
-        <button className="info-toggle" onClick={togglePanel}>
+        <button className="info-toggle" onClick={openBookPanel}>
           <i className="fas fa-info-circle"></i>
         </button>
       </div>
@@ -235,7 +265,7 @@ function BookDetail() {
         <button 
           className="nav-button next" 
           onClick={handleNextPage} 
-          disabled={currentPage === book.total_pages}
+          disabled={currentPage === book.pages.length}
         >
           Next Page
         </button>
@@ -247,6 +277,7 @@ function BookDetail() {
             key={index}
             className={`word ${getWordClass(word)}`}
             onClick={(e) => handleWordClick(word, e)}
+            onDoubleClick={() => handleWordDoubleClick(word)}
           >
             {word}{' '}
           </span>
@@ -283,14 +314,14 @@ function BookDetail() {
         <button 
           className="nav-button next" 
           onClick={handleNextPage} 
-          disabled={currentPage === book.total_pages}
+          disabled={currentPage === book.pages.length}
         >
           Next Page
         </button>
       </div>
 
-      <div className={`side-panel ${isPanelOpen ? 'open' : ''}`}>
-        <button className="close-panel" onClick={togglePanel}>
+      <div className={`side-panel ${isBookPanelOpen ? 'open' : ''}`}>
+        <button className="close-panel" onClick={closeBookPanel}>
           <i className="fas fa-times"></i>
         </button>
         <div className="panel-content">
@@ -338,10 +369,65 @@ function BookDetail() {
               </div>
             </div>
           )}
+          
+          <div className="panel-actions">
+            {book.pages && book.pages.length > 0 ? (
+              <Link 
+                to={`/book/${book.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}/page/${currentPage}`} 
+                className="panel-read-button"
+                onClick={closeBookPanel}
+              >
+                Continue Reading
+              </Link>
+            ) : (
+              <button className="panel-read-button disabled" disabled>
+                No pages available
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      {isPanelOpen && <div className="panel-overlay" onClick={togglePanel} />}
+      {isBookPanelOpen && <div className="panel-overlay" onClick={closeBookPanel} />}
+
+      <div className={`side-panel ${isWordPanelOpen ? 'open' : ''}`}>
+        <button className="close-panel" onClick={closeWordPanel}>
+          <i className="fas fa-times"></i>
+        </button>
+        <div className="panel-content">
+          <div className="panel-header">
+            <h2>{selectedWord}</h2>
+          </div>
+
+          <div className="word-stats">
+            <div className="stat-item">
+              <i className="fas fa-book"></i>
+              <div className="stat-info">
+                <span className="stat-label">Total Times Clicked</span>
+                <span className="stat-value">{clickCounts[selectedWord]}</span>
+              </div>
+            </div>
+            <div className="stat-item">
+              <i className="fas fa-clock"></i>
+              <div className="stat-info">
+                <span className="stat-label">Translation</span>
+                <span className="stat-value">{translations[selectedWord]}</span>
+              </div>
+            </div>
+            <div className="stat-item">
+              <i className="fas fa-chart-line"></i>
+              <div className="stat-info">
+                <span className="stat-label">Total Appearances</span>
+                <span className="stat-value">{book.total_appearances}</span>
+              </div>
+            </div>
+          </div>
+
+
+        </div>
+      </div>
+
+      {isWordPanelOpen && <div className="panel-overlay" onClick={closeWordPanel} />}
     </div>
   );
 }
