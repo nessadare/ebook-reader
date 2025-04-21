@@ -1,40 +1,116 @@
-# Ebook Reader Website
+# E-Book Reader
 
-This is a full-stack ebook reader web application built with Django and React. It allows users to read foreign language (currently French) books and translate individual words by clicking on them.  The application tracks translation history and visually indicates word translation frequency.
+A modern web application for reading and managing e-books with interactive features like word translations and progress tracking.
 
 ## Features
 
-* User authentication (registration, login, logout)
-* Curated library of French ebooks (PDF format initially)
-* Word-by-word translation using Google Translate API
-* Translation history tracking
-* Visual indication of word translation frequency (underlining)
-* Responsive design for mobile devices
+- 📚 Clean, modern interface for reading e-books
+- 🎨 Beautiful card gallery for browsing books
+- 🔍 Word-level translation support
+- 📊 Reading progress tracking
+- 📱 Responsive design for all devices
+- 🌙 Dark mode interface
+- 🔄 Real-time word click tracking
+- 📝 Book metadata and statistics
 
-## Technologies Used
+## Tech Stack
 
-* **Backend:** Django, Django REST Framework, PyPDF2, googletrans, MySQL (or your chosen database)
-* **Frontend:** React, Axios, React Router, React-PDF (or other PDF rendering library)
+### Frontend
+- React.js
+- CSS3 with modern features
+- Font Awesome icons
+- Responsive design
 
-## Getting Started
+### Backend
+- Django
+- Django REST Framework
+- SQLite database
+- Custom API endpoints
+
+## Setup Instructions
 
 ### Prerequisites
+- Python 3.8+
+- Node.js 14+
+- npm or yarn
 
-* Python 3.7+
-* Node.js and npm (or yarn)
-
-### Installation
-
-1. Clone the repository: `git clone <repository_url>`
-2. Navigate to the backend directory: `cd backend`
-3. Create and activate a virtual environment:
+### Backend Setup
+1. Navigate to the backend directory:
    ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate  # Linux/macOS
-   .venv\Scripts\activate  # Windows
-4. Install backend dependencies: pip install -r requirements.txt (create a requirements.txt file listing your Django packages)
-5. Navigate to the frontend directory: cd ../frontend
-6. Install frontend dependencies: npm install
-7. Create .env file in backend directory and add necessary environment variables.
-8. Run migrations: python manage.py makemigrations && python manage.py migrate
-9. Create a superuser: python manage.py createsuperuser
+   cd backend/ebook_reader
+   ```
+
+2. Create and activate a virtual environment:
+   ```bash
+   python -m venv .venv
+   source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+   ```
+
+3. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. Run migrations:
+   ```bash
+   python manage.py migrate
+   ```
+
+5. Start the development server:
+   ```bash
+   python manage.py runserver
+   ```
+
+### Frontend Setup
+1. Navigate to the frontend directory:
+   ```bash
+   cd frontend
+   ```
+
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+3. Start the development server:
+   ```bash
+   npm start
+   ```
+
+## Project Structure
+
+```
+ebook-reader/
+├── backend/
+│   └── ebook_reader/
+│       ├── main/              # Main Django app
+│       │   ├── models.py      # Database models
+│       │   ├── views.py       # API views
+│       │   └── urls.py        # URL routing
+│       └── manage.py
+└── frontend/
+    ├── src/
+    │   ├── components/        # React components
+    │   ├── App.js            # Main app component
+    │   └── index.js          # Entry point
+    └── public/               # Static files
+```
+
+## API Endpoints
+
+- `GET /api/books/` - List all books
+- `GET /api/books/<id>/` - Get book details
+- `GET /api/books/<id>/pages/` - Get book pages
+- `POST /api/word_click/` - Track word clicks
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Commit your changes
+4. Push to the branch
+5. Create a Pull Request
+
+## License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
