@@ -1,0 +1,64 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Page {{ object.number }} - {{ object.book.title }}</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  </head>
+  <body>
+    <h1>{{ object.book.title }} - Page {{ object.number }}</h1>
+    <div id="page-content">
+      {% comment %} Loop through the words. Wrap each word in a span so that
+      it’s clickable. Also, include data attributes to know which page and word
+      it is. {% endcomment %} {% for word in words %}
+      <span
+        class="word"
+        data-word="{{ word }}"
+        data-page-id="{{ object.id }}"
+        style="cursor: pointer"
+      >
+        {{ word }}
+      </span>
+      {% endfor %}
+    </div>
+    <hr />
+    <div id="translation-info">
+      {% comment %} Optionally, you could display translations and click counts
+      for words that have been clicked. {% endcomment %} {% for word, data in
+      worddata_dict.items %}
+      <div>
+        <strong>{{ word }}:</strong> {{ data.translation }} ({{ data.click_count
+        }} clicks)
+      </div>
+      {% endfor %}
+    </div>
+
+    <script>
+      // When a word is clicked, send an AJAX POST to update click count and translation.
+      $(document).ready(function () {
+        $(".word").click(function () {
+          var word = $(this).data("word");
+          var pageId = $(this).data("page-id");
+          $.ajax({
+            url: "{% url 'word_click' %}",
+            type: "POST",
+            data: {
+              word: word,
+              page_id: pageId,
+              csrfmiddlewaretoken: "{{ csrf_token }}",
+            },
+            success: function (response) {
+              // For demonstration, log the response data.
+              console.log(response);
+              // Here you might update the page to show the new click count or translation.
+            },
+            error: function (xhr, status, error) {
+              console.log("Error:", error);
+            },
+          });
+        });
+      });
+    </script>
+  </body>
+</html>

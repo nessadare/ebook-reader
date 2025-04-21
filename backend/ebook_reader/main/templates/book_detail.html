@@ -1,0 +1,19 @@
+<!-- main/templates/book_detail.html -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>{{ book.title }}</title>
+    <!-- Add your CSS links if you have any -->
+  </head>
+  <body>
+    <h1>{{ book.title }}</h1>
+    {% if book.cover_image %}
+    <img src="{{ book.cover_image.url }}" alt="{{ book.title }} cover" />
+    {% endif %}
+    <p>{{ book.description }}</p>
+    <!-- Link to go back to the gallery -->
+    <a href="{% url 'gallery' %}">Back to Gallery</a>
+  </body>
+</html>
