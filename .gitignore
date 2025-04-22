@@ -4,7 +4,6 @@ __pycache__/
 *$py.class
 *.so
 .Python
-env/
 build/
 develop-eggs/
 dist/
@@ -16,11 +15,10 @@ lib64/
 parts/
 sdist/
 var/
+wheels/
 *.egg-info/
 .installed.cfg
 *.egg
-venv/
-.env
 
 # Django
 *.log
@@ -28,6 +26,13 @@ local_settings.py
 db.sqlite3
 db.sqlite3-journal
 media/
+
+# Virtual Environment
+.env
+.venv
+env/
+venv/
+ENV/
 
 # React
 node_modules/

@@ -184,7 +184,7 @@ const BookGallery = () => {
             <div className="panel-actions">
               {selectedBook.pages && selectedBook.pages.length > 0 ? (
                 <Link 
-                  to={`/book/${selectedBook.id}/page/${selectedBook.pages[0].id}`} 
+                  to={`/book/${formatTitleForUrl(selectedBook.title)}/page/1`} 
                   className="panel-read-button"
                   onClick={closeBookPanel}
                 >
