@@ -55,7 +55,6 @@ class WordData(models.Model):
     word = models.CharField(max_length=100)
     click_count = models.PositiveIntegerField(default=0)
     translation = models.CharField(max_length=255, blank=True, null=True)
-    # You can add fields such as language or timestamp if needed
 
     def __str__(self):
         return f"'{self.word}' on {self.page}"
