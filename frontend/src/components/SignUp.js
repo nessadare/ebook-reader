@@ -36,7 +36,7 @@ const SignUp = () => {
 
             if (response.ok) {
                 // Registration successful
-                navigate('/login'); // Redirect to login page
+                navigate('/library'); // Redirect to library page
             } else {
                 // Registration failed
                 setError(data.errors ? Object.values(data.errors).flat().join(' ') : 'Registration failed');

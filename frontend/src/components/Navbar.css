@@ -218,19 +218,24 @@
 
 /* Profile button styles */
 .profile-button {
-  background-color: transparent;
-  color: var(--beach-bg);
+  background: none;
   border: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+  color: var(--beach-bg);
   cursor: pointer;
+  padding: 8px 16px;
+  margin-left: 16px;
+  border-radius: 4px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  transition: all 0.3s ease-out;
-  position: relative;
-  overflow: hidden;
+  gap: 8px;
+  text-decoration: none;
+  transition: all var(--tl) ease-in-out;
+}
+
+.profile-text {
+  font-family: var(--body-font);
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .profile-button:hover {

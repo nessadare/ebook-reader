@@ -115,9 +115,10 @@ const Navbar = () => {
               <Link to="/login" className="signin-button">Sign In</Link>
             </div>
           ) : (
-            <button className="profile-button">
+            <Link to="/profile" className="profile-button">
               <span className="profile-icon"><i className="fa fa-user"></i></span>
-            </button>
+              <span className="profile-text">My Profile</span>
+            </Link>
           )}
           
           <button className="menu-toggle" onClick={toggleMenu}>

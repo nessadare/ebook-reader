@@ -5,6 +5,7 @@ import BookGallery from './BookGallery';
 import BookDetail from './BookDetail';
 import Navbar from './components/Navbar';
 import SignUp from './components/SignUp';
+import Login from './components/Login';
 import './App.css';
 
 // Placeholder components for Library and Profile
@@ -34,6 +35,7 @@ function App() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/book/:title/page/:pageNum" element={<BookDetail />} />
             <Route path="/signup" element={<SignUp />} />
+            <Route path="/login" element={<Login />} />
           </Routes>
         </main>
       </div>
