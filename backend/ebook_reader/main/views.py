@@ -3,11 +3,11 @@ from django.shortcuts import get_object_or_404
 from django.http import JsonResponse
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
-from rest_framework import generics, permissions
+from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import Book, Page, WordData, User
-from .serializers import BookSerializer, PageSerializer, UserSerializer
+from .serializers import BookSerializer, PageSerializer, UserSerializer, UserRegistrationSerializer
 import json
 from django.db.models import Q
 
@@ -169,3 +169,22 @@ class UserStatusView(APIView):
                 'isAuthenticated': False,
                 'user': None
             })
+
+
+class UserRegistrationView(generics.CreateAPIView):
+    serializer_class = UserRegistrationSerializer
+    permission_classes = [permissions.AllowAny]
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        if serializer.is_valid():
+            user = serializer.save()
+            return Response({
+                'status': 'success',
+                'message': 'User registered successfully',
+                'user': UserSerializer(user).data
+            }, status=status.HTTP_201_CREATED)
+        return Response({
+            'status': 'error',
+            'errors': serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)

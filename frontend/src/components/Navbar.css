@@ -243,19 +243,43 @@
   color: var(--beach-bg);
 }
 
-.sign-in-button {
-  background-color: var(--coral-bg);
-  color: var(--beach-bg);
-  border: none;
-  padding: 0.5rem 1.5rem;
+.auth-buttons {
+  display: flex;
+  gap: 12px;
+  margin-left: 16px;
+}
+
+.signin-button, .signup-button {
+  padding: 8px 16px;
   border-radius: 4px;
   cursor: pointer;
   font-family: var(--body-font);
   font-size: 14px;
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  transition: all 0.3s ease-out;
+  transition: all var(--tl) ease-in-out;
+  text-decoration: none;
+}
+
+.signin-button {
+  background-color: transparent;
+  border: 1px solid var(--savanna-bg);
+  color: var(--savanna-bg);
+}
+
+.signup-button {
+  background-color: var(--savanna-bg);
+  border: 1px solid var(--savanna-bg);
+  color: #1a1a1a;
+}
+
+.signin-button:hover {
+  background-color: var(--savanna-bg);
+  color: #1a1a1a;
+}
+
+.signup-button:hover {
+  background-color: transparent;
+  color: var(--savanna-bg);
 }
 
 .sign-in-button:hover {

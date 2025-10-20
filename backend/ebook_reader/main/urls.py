@@ -2,7 +2,7 @@ from django.urls import path
 from .views import (
     BookListAPIView, PageDetailView, WordClickView,
     BookDetailAPIView, BookPagesAPIView, BookTranslateAPIView,
-    UserStatusView
+    UserStatusView, UserRegistrationView
 )
 
 urlpatterns = [
@@ -14,4 +14,5 @@ urlpatterns = [
     path('page/<int:pk>/', PageDetailView.as_view(), name='page_detail'),
     path('api/word_click/', WordClickView.as_view(), name='word-click'),
     path('user/status/', UserStatusView.as_view(), name='user_status'),
+    path('user/register/', UserRegistrationView.as_view(), name='user_register'),
 ]

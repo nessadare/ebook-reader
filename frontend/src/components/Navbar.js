@@ -110,7 +110,10 @@ const Navbar = () => {
           </form>
           
           {!isAuthenticated ? (
-            <button className="sign-in-button">Sign In</button>
+            <div className="auth-buttons">
+              <Link to="/signup" className="signup-button">Sign Up</Link>
+              <Link to="/login" className="signin-button">Sign In</Link>
+            </div>
           ) : (
             <button className="profile-button">
               <span className="profile-icon"><i className="fa fa-user"></i></span>
