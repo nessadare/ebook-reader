@@ -63,7 +63,6 @@ class BookPagesAPIView(generics.ListAPIView):
 # 4. API view for word translation
 
 
-@method_decorator(csrf_exempt, name='dispatch')
 class BookTranslateAPIView(View):
     def post(self, request, pk):
         try:
@@ -115,7 +114,6 @@ class PageDetailView(DetailView):
 # 7. AJAX view to update word click data
 
 
-@method_decorator(csrf_exempt, name='dispatch')
 class WordClickView(View):
     def post(self, request, *args, **kwargs):
         try:
@@ -130,24 +128,38 @@ class WordClickView(View):
             # Get the page or return 404 if not found
             page = get_object_or_404(Page, id=page_id)
 
-            # Retrieve or create the WordData object for this word on the page.
-            word_data, created = WordData.objects.get_or_create(
-                page=page, word=word)
-            # Increment click count
+            # Retrieve or create the global WordData object for this word on the page.
+            word_data, created = WordData.objects.get_or_create(page=page, word=word, user__isnull=True)
+            # Increment global click count
             word_data.click_count += 1
 
             # If a translation is not yet set, translate on the fly.
-            # (For demonstration purposes, we're just reversing the word as our "translation.")
             if not word_data.translation:
                 word_data.translation = word[::-1]
 
             word_data.save()
+
+            # If user is authenticated, also update per-user record
+            user_translation = None
+            user_click_count = None
+            if request.user.is_authenticated:
+                from .models import UserWordData
+                user = request.user
+                user_wd, uw_created = UserWordData.objects.get_or_create(user=user, page=page, word=word)
+                user_wd.click_count += 1
+                if not user_wd.translation:
+                    user_wd.translation = word[::-1]
+                user_wd.save()
+                user_translation = user_wd.translation
+                user_click_count = user_wd.click_count
 
             # Return the updated data as JSON
             return JsonResponse({
                 'word': word,
                 'click_count': word_data.click_count,
                 'translation': word_data.translation,
+                'user_translation': user_translation,
+                'user_click_count': user_click_count,
             })
         except json.JSONDecodeError:
             return JsonResponse({'error': 'Invalid JSON data.'}, status=400)
@@ -201,7 +213,6 @@ class UserRegistrationView(generics.CreateAPIView):
 class UserLoginView(APIView):
     permission_classes = [permissions.AllowAny]
 
-    @method_decorator(csrf_exempt)
     def post(self, request, *args, **kwargs):
         data = request.data if hasattr(
             request, 'data') else json.loads(request.body)
@@ -221,7 +232,6 @@ class UserLoginView(APIView):
 class UserLogoutView(APIView):
     permission_classes = [permissions.AllowAny]
 
-    @method_decorator(csrf_exempt)
     def post(self, request, *args, **kwargs):
         # Log out the current user
         try:
@@ -241,15 +251,19 @@ class UserProfileView(APIView):
 
         # Books (no per-user tracking available; return all books as a starting point)
         books = Book.objects.all()
-        books_serialized = BookSerializer(books, many=True, context={'request': request}).data
+        books_serialized = BookSerializer(
+            books, many=True, context={'request': request}).data
 
         # Word translation stats (global since WordData isn't per-user)
-        total_translated_words = WordData.objects.filter(translation__isnull=False).count()
-        total_clicks_agg = WordData.objects.aggregate(total_clicks=Sum('click_count'))
+        total_translated_words = WordData.objects.filter(
+            translation__isnull=False).count()
+        total_clicks_agg = WordData.objects.aggregate(
+            total_clicks=Sum('click_count'))
         total_clicks = total_clicks_agg.get('total_clicks') or 0
 
         # Top translated words by clicks
-        top_words_qs = WordData.objects.filter(translation__isnull=False).order_by('-click_count')[:10]
+        top_words_qs = WordData.objects.filter(
+            translation__isnull=False).order_by('-click_count')[:10]
         top_words = [
             {
                 'word': wd.word,
