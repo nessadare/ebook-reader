@@ -83,7 +83,7 @@
 }
 
 .nav-link::after {
-  content: '';
+  content: "";
   position: absolute;
   width: 0;
   height: 1px;
@@ -117,7 +117,8 @@
 }
 
 .search-box {
-  transition: width var(--tl), border-radius var(--tl), background var(--tl), box-shadow var(--tl);
+  transition: width var(--tl), border-radius var(--tl), background var(--tl),
+    box-shadow var(--tl);
   width: 40px;
   height: 40px;
   border-radius: 20px;
@@ -132,7 +133,8 @@
 
 .search-box.focused,
 .search-box:focus {
-  transition: width var(--tl) cubic-bezier(0,1.22,.66,1.39), border-radius var(--tl), background var(--tl);
+  transition: width var(--tl) cubic-bezier(0, 1.22, 0.66, 1.39),
+    border-radius var(--tl), background var(--tl);
   border: none;
   outline: none;
   box-shadow: none;
@@ -218,19 +220,24 @@
 
 /* Profile button styles */
 .profile-button {
-  background-color: transparent;
-  color: var(--beach-bg);
+  background: none;
   border: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+  color: var(--beach-bg);
   cursor: pointer;
+  padding: 8px 16px;
+  margin-left: 16px;
+  border-radius: 4px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  transition: all 0.3s ease-out;
-  position: relative;
-  overflow: hidden;
+  gap: 8px;
+  text-decoration: none;
+  transition: all var(--tl) ease-in-out;
+}
+
+.profile-text {
+  font-family: var(--body-font);
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .profile-button:hover {
@@ -243,19 +250,44 @@
   color: var(--beach-bg);
 }
 
-.sign-in-button {
-  background-color: var(--coral-bg);
-  color: var(--beach-bg);
-  border: none;
-  padding: 0.5rem 1.5rem;
+.auth-buttons {
+  display: flex;
+  gap: 12px;
+  margin-left: 16px;
+}
+
+.signin-button,
+.signup-button {
+  padding: 8px 16px;
   border-radius: 4px;
   cursor: pointer;
   font-family: var(--body-font);
   font-size: 14px;
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  transition: all 0.3s ease-out;
+  transition: all var(--tl) ease-in-out;
+  text-decoration: none;
+}
+
+.signin-button {
+  background-color: transparent;
+  border: 1px solid var(--savanna-bg);
+  color: var(--savanna-bg);
+}
+
+.signup-button {
+  background-color: var(--savanna-bg);
+  border: 1px solid var(--savanna-bg);
+  color: #1a1a1a;
+}
+
+.signin-button:hover {
+  background-color: var(--savanna-bg);
+  color: #1a1a1a;
+}
+
+.signup-button:hover {
+  background-color: transparent;
+  color: var(--savanna-bg);
 }
 
 .sign-in-button:hover {
@@ -314,4 +346,4 @@
   .navbar-brand {
     font-size: 20px;
   }
-} 
+}

@@ -3,13 +3,15 @@ from django.shortcuts import get_object_or_404
 from django.http import JsonResponse
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
-from rest_framework import generics, permissions
+from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import Book, Page, WordData, User
-from .serializers import BookSerializer, PageSerializer, UserSerializer
+from .serializers import BookSerializer, PageSerializer, UserSerializer, UserRegistrationSerializer
+from django.contrib.auth import authenticate, login as django_login, logout as django_logout
 import json
 from django.db.models import Q
+from django.db.models import Sum
 
 # 1. API List view for all books using Django REST Framework
 
@@ -61,7 +63,6 @@ class BookPagesAPIView(generics.ListAPIView):
 # 4. API view for word translation
 
 
-@method_decorator(csrf_exempt, name='dispatch')
 class BookTranslateAPIView(View):
     def post(self, request, pk):
         try:
@@ -113,7 +114,6 @@ class PageDetailView(DetailView):
 # 7. AJAX view to update word click data
 
 
-@method_decorator(csrf_exempt, name='dispatch')
 class WordClickView(View):
     def post(self, request, *args, **kwargs):
         try:
@@ -128,24 +128,40 @@ class WordClickView(View):
             # Get the page or return 404 if not found
             page = get_object_or_404(Page, id=page_id)
 
-            # Retrieve or create the WordData object for this word on the page.
+            # Retrieve or create the global WordData object for this word on the page.
             word_data, created = WordData.objects.get_or_create(
-                page=page, word=word)
-            # Increment click count
+                page=page, word=word, user__isnull=True)
+            # Increment global click count
             word_data.click_count += 1
 
             # If a translation is not yet set, translate on the fly.
-            # (For demonstration purposes, we're just reversing the word as our "translation.")
             if not word_data.translation:
                 word_data.translation = word[::-1]
 
             word_data.save()
+
+            # If user is authenticated, also update per-user record
+            user_translation = None
+            user_click_count = None
+            if request.user.is_authenticated:
+                from .models import UserWordData
+                user = request.user
+                user_wd, uw_created = UserWordData.objects.get_or_create(
+                    user=user, page=page, word=word)
+                user_wd.click_count += 1
+                if not user_wd.translation:
+                    user_wd.translation = word[::-1]
+                user_wd.save()
+                user_translation = user_wd.translation
+                user_click_count = user_wd.click_count
 
             # Return the updated data as JSON
             return JsonResponse({
                 'word': word,
                 'click_count': word_data.click_count,
                 'translation': word_data.translation,
+                'user_translation': user_translation,
+                'user_click_count': user_click_count,
             })
         except json.JSONDecodeError:
             return JsonResponse({'error': 'Invalid JSON data.'}, status=400)
@@ -169,3 +185,104 @@ class UserStatusView(APIView):
                 'isAuthenticated': False,
                 'user': None
             })
+
+
+class UserRegistrationView(generics.CreateAPIView):
+    serializer_class = UserRegistrationSerializer
+    permission_classes = [permissions.AllowAny]
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        if serializer.is_valid():
+            user = serializer.save()
+            # Log the user in after successful registration so session cookie is set
+            try:
+                django_login(request, user)
+            except Exception:
+                # If login fails for any reason, we still return success for registration
+                pass
+            return Response({
+                'status': 'success',
+                'message': 'User registered successfully',
+                'user': UserSerializer(user).data
+            }, status=status.HTTP_201_CREATED)
+        return Response({
+            'status': 'error',
+            'errors': serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
+
+
+class UserLoginView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request, *args, **kwargs):
+        data = request.data if hasattr(
+            request, 'data') else json.loads(request.body)
+        email = data.get('email')
+        password = data.get('password')
+        if not email or not password:
+            return Response({'error': 'Email and password are required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        user = authenticate(request, username=email, password=password)
+        if user is None:
+            return Response({'error': 'Invalid credentials.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        django_login(request, user)
+        return Response({'status': 'success', 'message': 'Logged in successfully'})
+
+
+class UserLogoutView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request, *args, **kwargs):
+        # Log out the current user
+        try:
+            django_logout(request)
+            return Response({'status': 'success', 'message': 'Logged out successfully'})
+        except Exception as e:
+            return Response({'status': 'error', 'message': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class UserProfileView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, *args, **kwargs):
+        user = request.user
+        # Basic user info
+        user_data = UserSerializer(user).data
+
+        # Books (no per-user tracking available; return all books as a starting point)
+        books = Book.objects.all()
+        books_serialized = BookSerializer(
+            books, many=True, context={'request': request}).data
+
+        # Word translation stats (global since WordData isn't per-user)
+        total_translated_words = WordData.objects.filter(
+            translation__isnull=False).count()
+        total_clicks_agg = WordData.objects.aggregate(
+            total_clicks=Sum('click_count'))
+        total_clicks = total_clicks_agg.get('total_clicks') or 0
+
+        # Top translated words by clicks
+        top_words_qs = WordData.objects.filter(
+            translation__isnull=False).order_by('-click_count')[:10]
+        top_words = [
+            {
+                'word': wd.word,
+                'translation': wd.translation,
+                'click_count': wd.click_count,
+                'book': wd.page.book.title if wd.page and wd.page.book else None
+            }
+            for wd in top_words_qs
+        ]
+
+        return Response({
+            'user': user_data,
+            'books': books_serialized,
+            'stats': {
+                'total_books': books.count(),
+                'total_translated_words': total_translated_words,
+                'total_clicks': total_clicks,
+                'top_words': top_words,
+            }
+        })
