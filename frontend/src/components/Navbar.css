@@ -83,7 +83,7 @@
 }
 
 .nav-link::after {
-  content: '';
+  content: "";
   position: absolute;
   width: 0;
   height: 1px;
@@ -117,7 +117,8 @@
 }
 
 .search-box {
-  transition: width var(--tl), border-radius var(--tl), background var(--tl), box-shadow var(--tl);
+  transition: width var(--tl), border-radius var(--tl), background var(--tl),
+    box-shadow var(--tl);
   width: 40px;
   height: 40px;
   border-radius: 20px;
@@ -132,7 +133,8 @@
 
 .search-box.focused,
 .search-box:focus {
-  transition: width var(--tl) cubic-bezier(0,1.22,.66,1.39), border-radius var(--tl), background var(--tl);
+  transition: width var(--tl) cubic-bezier(0, 1.22, 0.66, 1.39),
+    border-radius var(--tl), background var(--tl);
   border: none;
   outline: none;
   box-shadow: none;
@@ -254,7 +256,8 @@
   margin-left: 16px;
 }
 
-.signin-button, .signup-button {
+.signin-button,
+.signup-button {
   padding: 8px 16px;
   border-radius: 4px;
   cursor: pointer;
@@ -343,4 +346,4 @@
   .navbar-brand {
     font-size: 20px;
   }
-} 
+}
