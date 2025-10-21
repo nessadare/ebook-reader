@@ -16,7 +16,9 @@ const Navbar = () => {
     // Also listen for an "authChanged" event so other components can notify the navbar to re-check.
     const checkAuth = async () => {
       try {
-        const response = await fetch("/api/user/status", { credentials: "include" });
+        const response = await fetch("/api/user/status", {
+          credentials: "include",
+        });
         if (!response.ok) {
           setIsAuthenticated(false);
           return;
@@ -41,6 +43,21 @@ const Navbar = () => {
 
   const toggleMenu = () => {
     setIsMenuOpen(!isMenuOpen);
+  };
+
+  const handleLogout = async () => {
+    try {
+      const res = await fetch('/api/user/logout/', { method: 'POST', credentials: 'include' });
+      if (res.ok) {
+        // Notify other components and navigate home
+        window.dispatchEvent(new Event('authChanged'));
+        navigate('/');
+      } else {
+        console.error('Logout failed');
+      }
+    } catch (err) {
+      console.error('Logout error', err);
+    }
   };
 
   const handleSearch = async (e) => {
@@ -143,12 +160,15 @@ const Navbar = () => {
               </Link>
             </div>
           ) : (
-            <Link to="/profile" className="profile-button">
-              <span className="profile-icon">
-                <i className="fa fa-user"></i>
-              </span>
-              <span className="profile-text">My Profile</span>
-            </Link>
+            <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
+              <Link to="/profile" className="profile-button">
+                <span className="profile-icon">
+                  <i className="fa fa-user"></i>
+                </span>
+                <span className="profile-text">My Profile</span>
+              </Link>
+              <button className="signin-button" onClick={handleLogout}>Logout</button>
+            </div>
           )}
 
           <button className="menu-toggle" onClick={toggleMenu}>

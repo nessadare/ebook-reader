@@ -6,6 +6,7 @@ import BookDetail from "./BookDetail";
 import Navbar from "./components/Navbar";
 import SignUp from "./components/SignUp";
 import Login from "./components/Login";
+import MyProfile from "./components/MyProfile";
 import "./App.css";
 
 // Placeholder components for Library and Profile
@@ -16,12 +17,7 @@ const Library = () => (
   </div>
 );
 
-const Profile = () => (
-  <div className="container">
-    <h1>Profile</h1>
-    <p>Your reading stats and preferences will appear here.</p>
-  </div>
-);
+// Removed placeholder Profile; route now uses MyProfile component
 
 function App() {
   return (
@@ -32,7 +28,7 @@ function App() {
           <Routes>
             <Route path="/" element={<BookGallery />} />
             <Route path="/library" element={<Library />} />
-            <Route path="/profile" element={<Profile />} />
+            <Route path="/profile" element={<MyProfile />} />
             <Route path="/book/:title/page/:pageNum" element={<BookDetail />} />
             <Route path="/signup" element={<SignUp />} />
             <Route path="/login" element={<Login />} />
