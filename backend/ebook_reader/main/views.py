@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import Book, Page, WordData, User
 from .serializers import BookSerializer, PageSerializer, UserSerializer, UserRegistrationSerializer
+from django.contrib.auth import authenticate, login as django_login, logout as django_logout
 import json
 from django.db.models import Q
 
@@ -179,6 +180,12 @@ class UserRegistrationView(generics.CreateAPIView):
         serializer = self.get_serializer(data=request.data)
         if serializer.is_valid():
             user = serializer.save()
+            # Log the user in after successful registration so session cookie is set
+            try:
+                django_login(request, user)
+            except Exception:
+                # If login fails for any reason, we still return success for registration
+                pass
             return Response({
                 'status': 'success',
                 'message': 'User registered successfully',
@@ -188,3 +195,22 @@ class UserRegistrationView(generics.CreateAPIView):
             'status': 'error',
             'errors': serializer.errors
         }, status=status.HTTP_400_BAD_REQUEST)
+
+
+class UserLoginView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    @method_decorator(csrf_exempt)
+    def post(self, request, *args, **kwargs):
+        data = request.data if hasattr(request, 'data') else json.loads(request.body)
+        email = data.get('email')
+        password = data.get('password')
+        if not email or not password:
+            return Response({'error': 'Email and password are required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        user = authenticate(request, username=email, password=password)
+        if user is None:
+            return Response({'error': 'Invalid credentials.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        django_login(request, user)
+        return Response({'status': 'success', 'message': 'Logged in successfully'})
