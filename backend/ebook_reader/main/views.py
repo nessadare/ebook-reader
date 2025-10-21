@@ -11,6 +11,7 @@ from .serializers import BookSerializer, PageSerializer, UserSerializer, UserReg
 from django.contrib.auth import authenticate, login as django_login, logout as django_logout
 import json
 from django.db.models import Q
+from django.db.models import Sum
 
 # 1. API List view for all books using Django REST Framework
 
@@ -202,7 +203,8 @@ class UserLoginView(APIView):
 
     @method_decorator(csrf_exempt)
     def post(self, request, *args, **kwargs):
-        data = request.data if hasattr(request, 'data') else json.loads(request.body)
+        data = request.data if hasattr(
+            request, 'data') else json.loads(request.body)
         email = data.get('email')
         password = data.get('password')
         if not email or not password:
@@ -214,3 +216,57 @@ class UserLoginView(APIView):
 
         django_login(request, user)
         return Response({'status': 'success', 'message': 'Logged in successfully'})
+
+
+class UserLogoutView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    @method_decorator(csrf_exempt)
+    def post(self, request, *args, **kwargs):
+        # Log out the current user
+        try:
+            django_logout(request)
+            return Response({'status': 'success', 'message': 'Logged out successfully'})
+        except Exception as e:
+            return Response({'status': 'error', 'message': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class UserProfileView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, *args, **kwargs):
+        user = request.user
+        # Basic user info
+        user_data = UserSerializer(user).data
+
+        # Books (no per-user tracking available; return all books as a starting point)
+        books = Book.objects.all()
+        books_serialized = BookSerializer(books, many=True, context={'request': request}).data
+
+        # Word translation stats (global since WordData isn't per-user)
+        total_translated_words = WordData.objects.filter(translation__isnull=False).count()
+        total_clicks_agg = WordData.objects.aggregate(total_clicks=Sum('click_count'))
+        total_clicks = total_clicks_agg.get('total_clicks') or 0
+
+        # Top translated words by clicks
+        top_words_qs = WordData.objects.filter(translation__isnull=False).order_by('-click_count')[:10]
+        top_words = [
+            {
+                'word': wd.word,
+                'translation': wd.translation,
+                'click_count': wd.click_count,
+                'book': wd.page.book.title if wd.page and wd.page.book else None
+            }
+            for wd in top_words_qs
+        ]
+
+        return Response({
+            'user': user_data,
+            'books': books_serialized,
+            'stats': {
+                'total_books': books.count(),
+                'total_translated_words': total_translated_words,
+                'total_clicks': total_clicks,
+                'top_words': top_words,
+            }
+        })
