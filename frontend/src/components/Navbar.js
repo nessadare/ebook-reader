@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./Navbar.css";
+import { getCookie } from "../utils/csrf";
 
 const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -47,16 +48,21 @@ const Navbar = () => {
 
   const handleLogout = async () => {
     try {
-      const res = await fetch('/api/user/logout/', { method: 'POST', credentials: 'include' });
+      const csrftoken = getCookie("csrftoken");
+      const res = await fetch("/api/user/logout/", {
+        method: "POST",
+        credentials: "include",
+        headers: { "X-CSRFToken": csrftoken || "" },
+      });
       if (res.ok) {
         // Notify other components and navigate home
-        window.dispatchEvent(new Event('authChanged'));
-        navigate('/');
+        window.dispatchEvent(new Event("authChanged"));
+        navigate("/");
       } else {
-        console.error('Logout failed');
+        console.error("Logout failed");
       }
     } catch (err) {
-      console.error('Logout error', err);
+      console.error("Logout error", err);
     }
   };
 
@@ -160,14 +166,16 @@ const Navbar = () => {
               </Link>
             </div>
           ) : (
-            <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <Link to="/profile" className="profile-button">
                 <span className="profile-icon">
                   <i className="fa fa-user"></i>
                 </span>
                 <span className="profile-text">My Profile</span>
               </Link>
-              <button className="signin-button" onClick={handleLogout}>Logout</button>
+              <button className="signin-button" onClick={handleLogout}>
+                Logout
+              </button>
             </div>
           )}
 

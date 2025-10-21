@@ -24,10 +24,13 @@ const SignUp = () => {
     setError("");
 
     try {
+      const { getCookie } = await import('../utils/csrf');
+      const csrftoken = getCookie('csrftoken');
       const response = await fetch("/api/user/register/", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "X-CSRFToken": csrftoken || ''
         },
         credentials: "include",
         body: JSON.stringify(formData),
@@ -38,7 +41,7 @@ const SignUp = () => {
       if (response.ok) {
         // Registration successful
         // Notify other components (Navbar) that auth state changed
-        window.dispatchEvent(new Event('authChanged'));
+        window.dispatchEvent(new Event("authChanged"));
         navigate("/library"); // Redirect to library page
       } else {
         // Registration failed

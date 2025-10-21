@@ -1,21 +1,25 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import './BookDetail.css';
+import React, { useState, useEffect, useRef } from "react";
+import { useParams, Link } from "react-router-dom";
+import "./BookDetail.css";
 
 function BookDetail() {
   const { title, pageNum } = useParams();
   const [book, setBook] = useState(null);
   const [currentPage, setCurrentPage] = useState(parseInt(pageNum) || 1);
-  const [pageContent, setPageContent] = useState('');
+  const [pageContent, setPageContent] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isBookPanelOpen, setIsBookPanelOpen] = useState(false);
   const [isWordPanelOpen, setIsWordPanelOpen] = useState(false);
-  const [selectedWord, setSelectedWord] = useState('');
+  const [selectedWord, setSelectedWord] = useState("");
   const [clickCounts, setClickCounts] = useState({});
   const [translations, setTranslations] = useState({});
   const [activeTooltip, setActiveTooltip] = useState(null);
-  const [tooltipPosition, setTooltipPosition] = useState({ position: 'bottom', x: 0, y: 0 });
+  const [tooltipPosition, setTooltipPosition] = useState({
+    position: "bottom",
+    x: 0,
+    y: 0,
+  });
   const [processedWords, setProcessedWords] = useState(new Set());
   const tooltipRef = useRef(null);
   const pageContentRef = useRef(null);
@@ -55,36 +59,40 @@ function BookDetail() {
     }
   }, [book, currentPage]);
 
-
   // Close tooltip when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (tooltipRef.current && !tooltipRef.current.contains(event.target) && 
-          !event.target.classList.contains('word')) {
+      if (
+        tooltipRef.current &&
+        !tooltipRef.current.contains(event.target) &&
+        !event.target.classList.contains("word")
+      ) {
         setActiveTooltip(null);
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
 
   const fetchBookData = async () => {
     try {
       // First, fetch all books to find the one with the matching title
-      const response = await fetch('/api/books/');
-      if (!response.ok) throw new Error('Failed to fetch books');
+      const response = await fetch("/api/books/");
+      if (!response.ok) throw new Error("Failed to fetch books");
       const books = await response.json();
-      
+
       // Find the book with the matching title (case-insensitive)
-      const matchingBook = books.find(b => 
-        b.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') === title.toLowerCase()
+      const matchingBook = books.find(
+        (b) =>
+          b.title.toLowerCase().replace(/[^a-z0-9]+/g, "-") ===
+          title.toLowerCase()
       );
-      
-      if (!matchingBook) throw new Error('Book not found');
-      
+
+      if (!matchingBook) throw new Error("Book not found");
+
       setBook(matchingBook);
       setIsLoading(false);
     } catch (err) {
@@ -95,18 +103,18 @@ function BookDetail() {
 
   const fetchPageContent = async () => {
     if (!book) return;
-    
+
     try {
       // Get all pages for the book
       const response = await fetch(`/api/books/${book.id}/pages/`);
-      if (!response.ok) throw new Error('Failed to fetch pages');
+      if (!response.ok) throw new Error("Failed to fetch pages");
       const pages = await response.json();
-      
+
       // Find the page with the matching number
-      const page = pages.find(p => p.number === currentPage);
-      
-      if (!page) throw new Error('Page not found');
-      
+      const page = pages.find((p) => p.number === currentPage);
+
+      if (!page) throw new Error("Page not found");
+
       setPageContent(page.content);
     } catch (err) {
       setError(err.message);
@@ -137,40 +145,44 @@ function BookDetail() {
     // Get the position of the clicked word
     const rect = event.target.getBoundingClientRect();
     const pageRect = pageContentRef.current.getBoundingClientRect();
-    
+
     // Calculate position relative to the page content
     const x = rect.left - pageRect.left;
     const y = rect.bottom - pageRect.top;
-    
+
     // Set active tooltip and position
     setActiveTooltip(word);
     setTooltipPosition({
       position: getTooltipPosition(event).position,
       x: x,
-      y: y
+      y: y,
     });
 
     // Add word to processed set if not already there
     if (!processedWords.has(word)) {
-      setProcessedWords(prev => new Set([...prev, word]));
+      setProcessedWords((prev) => new Set([...prev, word]));
     }
 
     try {
       // Get the current page ID from the book's pages
-      const currentPageData = book.pages.find(p => p.number === currentPage);
+      const currentPageData = book.pages.find((p) => p.number === currentPage);
       if (!currentPageData) {
-        throw new Error('Current page not found');
+        throw new Error("Current page not found");
       }
 
-      // Use the correct backend API URL with double 'api' prefix
-      const response = await fetch('http://localhost:8000/api/api/word_click/', {
-        method: 'POST',
+      // Use the correct backend API URL and include credentials + CSRF
+      const { getCookie } = await import("./utils/csrf");
+      const csrftoken = getCookie("csrftoken");
+      const response = await fetch(`/api/word_click/`, {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
+          "X-CSRFToken": csrftoken || "",
         },
+        credentials: "include",
         body: JSON.stringify({
           page_id: currentPageData.id,
-          word: word
+          word: word,
         }),
       });
 
@@ -179,19 +191,19 @@ function BookDetail() {
       }
 
       const data = await response.json();
-      console.log('Word click response:', data); // Debug log
-      
-      setTranslations(prev => ({
+      console.log("Word click response:", data); // Debug log
+
+      setTranslations((prev) => ({
         ...prev,
-        [word]: data.translation
+        [word]: data.translation,
       }));
-      
-      setClickCounts(prev => ({
+
+      setClickCounts((prev) => ({
         ...prev,
-        [word]: data.click_count
+        [word]: data.click_count,
       }));
     } catch (error) {
-      console.error('Error:', error);
+      console.error("Error:", error);
     }
   };
 
@@ -203,35 +215,35 @@ function BookDetail() {
 
   // Calculate tooltip position
   const getTooltipPosition = (event) => {
-    if (!pageContentRef.current || !event) return { position: 'bottom' };
-    
+    if (!pageContentRef.current || !event) return { position: "bottom" };
+
     const rect = event.target.getBoundingClientRect();
     const pageRect = pageContentRef.current.getBoundingClientRect();
-    
+
     // Check if there's enough space below
     const spaceBelow = window.innerHeight - rect.bottom;
     const spaceAbove = rect.top;
     const spaceRight = window.innerWidth - rect.right;
     const spaceLeft = rect.left;
-    
-    let position = 'bottom';
-    
+
+    let position = "bottom";
+
     if (spaceBelow < 100 && spaceAbove > 100) {
-      position = 'top';
+      position = "top";
     } else if (spaceRight < 200 && spaceLeft > 200) {
-      position = 'left';
+      position = "left";
     } else if (spaceLeft < 200 && spaceRight > 200) {
-      position = 'right';
+      position = "right";
     }
-    
+
     return { position };
   };
 
   // Get the appropriate class based on click count
   const getWordClass = (word) => {
     const count = clickCounts[word] || 0;
-    if (count === 0) return '';
-    if (count >= 5) return 'clicked-5';
+    if (count === 0) return "";
+    if (count >= 5) return "clicked-5";
     return `clicked-${count}`;
   };
 
@@ -252,9 +264,9 @@ function BookDetail() {
       </div>
 
       <div className="page-navigation top">
-        <button 
-          className="nav-button prev" 
-          onClick={handlePrevPage} 
+        <button
+          className="nav-button prev"
+          onClick={handlePrevPage}
           disabled={currentPage === 1}
         >
           Previous Page
@@ -262,9 +274,9 @@ function BookDetail() {
         <span className="page-info">
           Page {currentPage} of {book.pages.length}
         </span>
-        <button 
-          className="nav-button next" 
-          onClick={handleNextPage} 
+        <button
+          className="nav-button next"
+          onClick={handleNextPage}
           disabled={currentPage === book.pages.length}
         >
           Next Page
@@ -272,27 +284,27 @@ function BookDetail() {
       </div>
 
       <div className="page-content" ref={pageContentRef}>
-        {pageContent.split(' ').map((word, index) => (
+        {pageContent.split(" ").map((word, index) => (
           <span
             key={index}
             className={`word ${getWordClass(word)}`}
             onClick={(e) => handleWordClick(word, e)}
             onDoubleClick={() => handleWordDoubleClick(word)}
           >
-            {word}{' '}
+            {word}{" "}
           </span>
         ))}
-        
+
         {/* Tooltip rendered outside the word spans */}
         {activeTooltip && translations[activeTooltip] && (
-          <div 
+          <div
             className={`word-tooltip show ${tooltipPosition.position}`}
             ref={tooltipRef}
             style={{
-              position: 'absolute',
+              position: "absolute",
               left: `${tooltipPosition.x}px`,
               top: `${tooltipPosition.y}px`,
-              width: translations[activeTooltip].length > 50 ? '300px' : 'auto'
+              width: translations[activeTooltip].length > 50 ? "300px" : "auto",
             }}
           >
             {translations[activeTooltip]}
@@ -301,9 +313,9 @@ function BookDetail() {
       </div>
 
       <div className="page-navigation bottom">
-        <button 
-          className="nav-button prev" 
-          onClick={handlePrevPage} 
+        <button
+          className="nav-button prev"
+          onClick={handlePrevPage}
           disabled={currentPage === 1}
         >
           Previous Page
@@ -311,16 +323,16 @@ function BookDetail() {
         <span className="page-info">
           Page {currentPage} of {book.pages.length}
         </span>
-        <button 
-          className="nav-button next" 
-          onClick={handleNextPage} 
+        <button
+          className="nav-button next"
+          onClick={handleNextPage}
           disabled={currentPage === book.pages.length}
         >
           Next Page
         </button>
       </div>
 
-      <div className={`side-panel ${isBookPanelOpen ? 'open' : ''}`}>
+      <div className={`side-panel ${isBookPanelOpen ? "open" : ""}`}>
         <button className="close-panel" onClick={closeBookPanel}>
           <i className="fas fa-times"></i>
         </button>
@@ -364,16 +376,20 @@ function BookDetail() {
               <h3>Tags</h3>
               <div className="tags-container">
                 {book.tags.map((tag, index) => (
-                  <span key={index} className="tag">{tag}</span>
+                  <span key={index} className="tag">
+                    {tag}
+                  </span>
                 ))}
               </div>
             </div>
           )}
-          
+
           <div className="panel-actions">
             {book.pages && book.pages.length > 0 ? (
-              <Link 
-                to={`/book/${book.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}/page/${currentPage}`} 
+              <Link
+                to={`/book/${book.title
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, "-")}/page/${currentPage}`}
                 className="panel-read-button"
                 onClick={closeBookPanel}
               >
@@ -388,9 +404,11 @@ function BookDetail() {
         </div>
       </div>
 
-      {isBookPanelOpen && <div className="panel-overlay" onClick={closeBookPanel} />}
+      {isBookPanelOpen && (
+        <div className="panel-overlay" onClick={closeBookPanel} />
+      )}
 
-      <div className={`side-panel ${isWordPanelOpen ? 'open' : ''}`}>
+      <div className={`side-panel ${isWordPanelOpen ? "open" : ""}`}>
         <button className="close-panel" onClick={closeWordPanel}>
           <i className="fas fa-times"></i>
         </button>
@@ -422,14 +440,14 @@ function BookDetail() {
               </div>
             </div>
           </div>
-
-
         </div>
       </div>
 
-      {isWordPanelOpen && <div className="panel-overlay" onClick={closeWordPanel} />}
+      {isWordPanelOpen && (
+        <div className="panel-overlay" onClick={closeWordPanel} />
+      )}
     </div>
   );
 }
 
-export default BookDetail; 
+export default BookDetail;

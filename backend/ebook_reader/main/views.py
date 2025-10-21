@@ -129,7 +129,8 @@ class WordClickView(View):
             page = get_object_or_404(Page, id=page_id)
 
             # Retrieve or create the global WordData object for this word on the page.
-            word_data, created = WordData.objects.get_or_create(page=page, word=word, user__isnull=True)
+            word_data, created = WordData.objects.get_or_create(
+                page=page, word=word, user__isnull=True)
             # Increment global click count
             word_data.click_count += 1
 
@@ -145,7 +146,8 @@ class WordClickView(View):
             if request.user.is_authenticated:
                 from .models import UserWordData
                 user = request.user
-                user_wd, uw_created = UserWordData.objects.get_or_create(user=user, page=page, word=word)
+                user_wd, uw_created = UserWordData.objects.get_or_create(
+                    user=user, page=page, word=word)
                 user_wd.click_count += 1
                 if not user_wd.translation:
                     user_wd.translation = word[::-1]

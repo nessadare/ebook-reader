@@ -56,15 +56,18 @@ class WordData(models.Model):
     click_count = models.PositiveIntegerField(default=0)
     translation = models.CharField(max_length=255, blank=True, null=True)
     # Optional user FK for per-user tracking (legacy; prefer UserWordData for personal stats)
-    user = models.ForeignKey('User', on_delete=models.CASCADE, null=True, blank=True, related_name='worddata')
+    user = models.ForeignKey('User', on_delete=models.CASCADE,
+                             null=True, blank=True, related_name='worddata')
 
     def __str__(self):
         return f"'{self.word}' on {self.page}"
 
 
 class UserWordData(models.Model):
-    user = models.ForeignKey('User', on_delete=models.CASCADE, related_name='user_worddata')
-    page = models.ForeignKey(Page, on_delete=models.CASCADE, related_name='user_words')
+    user = models.ForeignKey(
+        'User', on_delete=models.CASCADE, related_name='user_worddata')
+    page = models.ForeignKey(
+        Page, on_delete=models.CASCADE, related_name='user_words')
     word = models.CharField(max_length=100)
     click_count = models.PositiveIntegerField(default=0)
     translation = models.CharField(max_length=255, blank=True, null=True)
